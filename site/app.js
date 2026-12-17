@@ -6,6 +6,7 @@ const prompt = document.querySelector("#drop-prompt");
 const preview = document.querySelector("#preview");
 const status = document.querySelector("#upload-status");
 const result = document.querySelector("#result-content");
+const emptyResult = result.firstElementChild.cloneNode(true);
 const maxBytes = 16 * 1024 * 1024;
 let previewUrl = "";
 
@@ -15,7 +16,8 @@ function showStatus(message, isError = false) {
 }
 
 function chooseFile(file) {
-  if (!file) return;
+  if (!file || chooseButton.disabled) return;
+  input.value = "";
   if (!file.type.startsWith("image/")) {
     showStatus("Выберите файл изображения.", true);
     return;
@@ -41,7 +43,7 @@ function chooseFile(file) {
 }
 
 async function classify(file) {
-  chooseButton.disabled = true;
+  clearButton.disabled = chooseButton.disabled = true;
   try {
     const response = await fetch("/api/classify", {
       method: "POST",
@@ -60,7 +62,7 @@ async function classify(file) {
     message.textContent = error.message || "Не удалось обработать фото.";
     result.append(message);
   } finally {
-    chooseButton.disabled = false;
+    clearButton.disabled = chooseButton.disabled = false;
   }
 }
 
@@ -110,12 +112,7 @@ function drawResult(data) {
 }
 
 chooseButton.addEventListener("click", () => input.click());
-dropzone.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    input.click();
-  }
-});
+dropzone.addEventListener("click", () => chooseButton.click());
 input.addEventListener("change", () => chooseFile(input.files?.[0]));
 for (const eventName of ["dragenter", "dragover"]) {
   dropzone.addEventListener(eventName, (event) => {
@@ -138,6 +135,6 @@ clearButton.addEventListener("click", () => {
   prompt.hidden = false;
   input.value = "";
   clearButton.hidden = true;
-  result.innerHTML = '<div class="empty-result"><span class="empty-emblem" aria-hidden="true">₽</span><p>Загрузите фотографию,<br>чтобы увидеть результат.</p></div>';
-  showStatus("Фотография обрабатывается на этом компьютере.");
+  result.replaceChildren(emptyResult.cloneNode(true));
+  showStatus("");
 });
