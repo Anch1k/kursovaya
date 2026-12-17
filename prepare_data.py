@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent
 RAW = ROOT / "data" / "raw"
 CLEAN = ROOT / "data" / "clean"
 SPLIT = ROOT / "data" / "split"
-REPORTS = ROOT / "reports"
+REPORTS = ROOT / "data" / "reports"
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif"}
 IMAGE_SIZE = 224
 MIN_SIDE = 64
@@ -284,6 +284,11 @@ def make_splits(records: list[dict[str, str]]) -> None:
     for class_name in sorted(class_totals):
         values = sizes[class_name]
         print(f"  {class_name:12s} train={values['train']:3d} val={values['val']:3d} test={values['test']:3d}")
+
+    missing = [f"{name} ({split})" for name in sorted(p.name for p in discover_classes())
+               for split in ratios if not sizes[name][split]]
+    if missing:
+        raise SystemExit("Недостаточно разных серий фото для разбиения. Добавьте снимки в data/raw. Пустые группы: " + ", ".join(missing))
 
     with (REPORTS / "split_manifest.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=["class", "split", "group", "file"])

@@ -25,7 +25,7 @@ from torchvision.models import ResNet18_Weights
 ROOT = Path(__file__).resolve().parent
 SPLIT = ROOT / "data" / "split"
 MODELS = ROOT / "models"
-REPORTS = ROOT / "reports"
+REPORTS = ROOT / "data" / "reports"
 IMAGE_SIZE = 224
 SEED = 42
 MEAN = (0.485, 0.456, 0.406)
@@ -127,7 +127,7 @@ def train_one(name: str, train_loader: DataLoader, val_loader: DataLoader, class
     best_f1 = -1.0
     best_epoch = 0
     wait = 0
-    checkpoint_path = MODELS / f"{name}_best.pth"
+    checkpoint_path = MODELS / ("local_cnn_best.pth" if name == "cnn" else "resnet18_best.pth")
 
     for epoch in range(1, epochs + 1):
         model.train()
@@ -198,7 +198,7 @@ def plot_learning_curve(history: dict, path: Path, name: str) -> None:
 
 def evaluate_once(name: str, checkpoint_path: Path, test_loader: DataLoader, classes: list[str], device: torch.device) -> dict:
     """Test вызывается только по окончании обучения и нигде не участвует в выборе эпохи."""
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     model = create_model(name, len(classes), pretrained=False).to(device)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()
@@ -230,8 +230,8 @@ def evaluate_once(name: str, checkpoint_path: Path, test_loader: DataLoader, cla
 
 def refresh_error_gallery(name: str, test_loader: DataLoader, classes: list[str], device: torch.device) -> None:
     """Повторно формирует только иллюстрацию ошибок; метрики и веса не меняются."""
-    checkpoint_path = MODELS / f"{name}_best.pth"
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    checkpoint_path = MODELS / ("local_cnn_best.pth" if name == "cnn" else "resnet18_best.pth")
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     model = create_model(name, len(classes), pretrained=False).to(device)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()
@@ -245,7 +245,7 @@ def refresh_error_gallery(name: str, test_loader: DataLoader, classes: list[str]
             probabilities.extend(probability.tolist())
     paths = [path for path, _ in test_loader.dataset.samples]
     save_errors(actual, predicted, probabilities, paths, classes, REPORTS / f"errors_{name}.jpg")
-    print(f"Галерея ошибок обновлена: reports/errors_{name}.jpg")
+    print(f"Галерея ошибок обновлена: data/reports/errors_{name}.jpg")
 
 
 def plot_confusion(matrix: np.ndarray, classes: list[str], path: Path, name: str) -> None:

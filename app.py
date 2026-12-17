@@ -17,6 +17,9 @@ from torchvision import models, transforms
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 CHECKPOINT = ROOT / "models" / "resnet18_best.pth"
+DEMO = ROOT / "models" / "demo_resnet18.pth"
+if not CHECKPOINT.exists():
+    CHECKPOINT = DEMO
 HOST = "127.0.0.1"
 PORT = 8765
 MAX_UPLOAD_BYTES = 16 * 1024 * 1024
@@ -31,9 +34,9 @@ STD = (0.229, 0.224, 0.225)
 
 def load_model():
     if not CHECKPOINT.is_file():
-        raise FileNotFoundError(f"Не найдены веса модели: {CHECKPOINT}")
+        raise FileNotFoundError(f"Запустите python download_demo.py или обучите ResNet-18.")
     torch.set_num_threads(min(torch.get_num_threads(), 4))
-    checkpoint = torch.load(CHECKPOINT, map_location="cpu", weights_only=False)
+    checkpoint = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
     classes = checkpoint["classes"]
     model = models.resnet18(weights=None)
     model.fc = nn.Linear(model.fc.in_features, len(classes))
@@ -72,6 +75,7 @@ def classify(data: bytes) -> dict:
         key=lambda item: item["score"], reverse=True,
     )
     return {
+        "demo": CHECKPOINT == DEMO,
         "label": ranked[0]["label"],
         "score": ranked[0]["score"],
         "uncertain": ranked[0]["score"] < MIN_CONFIDENCE,

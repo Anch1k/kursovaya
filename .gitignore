@@ -9,14 +9,10 @@ venv/
 .env.*
 !.env.example
 
-# Original and prepared image datasets (large; source/redistribution rights vary)
-/data/raw/
-/data/clean/
-/data/split/
-
-# Keep only the trained checkpoint required by the web app
+# Keep datasets and generated models local
 /models/*.pth
-!/models/resnet18_best.pth
+/models/.torch_cache/
+/data/
 
 # Dataset-derived previews and manifests
 /reports/contact_*.jpg

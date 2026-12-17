@@ -77,6 +77,7 @@ function drawResult(data) {
   const score = document.createElement("p");
   score.className = "result-score";
   score.textContent = `Оценка модели: ${(data.score * 100).toFixed(1).replace(".", ",")}%`;
+  if (data.demo) score.textContent += " · Демо-модель";
   winner.append(title, name, score);
   if (data.uncertain) {
     const note = document.createElement("p");
