@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import random
+from time import perf_counter
 from pathlib import Path
 
 import matplotlib
@@ -118,6 +119,12 @@ def create_model(name: str, classes: int, pretrained: bool = True) -> nn.Module:
     raise ValueError(f"Неизвестная модель: {name}")
 
 
+def duration(seconds: float) -> str:
+    minutes, seconds_left = divmod(round(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds_left:02d}"
+
+
 def train_one(name: str, train_loader: DataLoader, val_loader: DataLoader, classes: list[str], device: torch.device, epochs: int, patience: int) -> dict:
     model = create_model(name, len(classes), pretrained=(name == "resnet18")).to(device)
     trainable = [parameter for parameter in model.parameters() if parameter.requires_grad]
@@ -129,7 +136,11 @@ def train_one(name: str, train_loader: DataLoader, val_loader: DataLoader, class
     wait = 0
     checkpoint_path = MODELS / ("local_cnn_best.pth" if name == "cnn" else "resnet18_best.pth")
 
+    history["epoch_seconds"] = []
+    history["eta_seconds"] = []
+    elapsed = 0.0
     for epoch in range(1, epochs + 1):
+        started = perf_counter()
         model.train()
         loss_sum, correct, total = 0.0, 0, 0
         for images, labels in train_loader:
@@ -163,20 +174,28 @@ def train_one(name: str, train_loader: DataLoader, val_loader: DataLoader, class
         history["train_accuracy"].append(train_accuracy)
         history["val_accuracy"].append(float(val_accuracy))
         history["val_macro_f1"].append(float(val_f1))
-        print(f"{name} | эпоха {epoch:02d}/{epochs} | train loss={train_loss:.4f}, acc={train_accuracy:.3f} | val loss={val_loss:.4f}, acc={val_accuracy:.3f}, macro-F1={val_f1:.3f}", flush=True)
-
         if val_f1 > best_f1:
             best_f1, best_epoch, wait = float(val_f1), epoch, 0
             torch.save({"model": name, "state_dict": model.state_dict(), "classes": classes, "image_size": IMAGE_SIZE}, checkpoint_path)
         else:
             wait += 1
-            if wait >= patience:
-                print(f"Остановка: {patience} эпоха(и) без улучшения val macro-F1.", flush=True)
-                break
+        stopping = wait > 0 and wait >= patience
+        seconds = perf_counter() - started
+        elapsed += seconds
+        eta = 0.0 if stopping else elapsed / epoch * (epochs - epoch)
+        history["epoch_seconds"].append(seconds)
+        history["eta_seconds"].append(eta)
+        print(f"{name} | эпоха {epoch:02d}/{epochs} | train loss={train_loss:.4f}, acc={train_accuracy:.3f} | val loss={val_loss:.4f}, acc={val_accuracy:.3f}, macro-F1={val_f1:.3f}", flush=True)
 
+        print(f"  За эпоху {duration(seconds)} | Осталось для {name} примерно {duration(eta)}", flush=True)
+        if stopping:
+            print(f"Досрочная остановка после {wait} эпох без улучшения val macro-F1.", flush=True)
+            break
+
+    print(f"Время обучения {name}: {duration(elapsed)}", flush=True)
     curve_path = REPORTS / f"learning_curve_{name}.png"
     plot_learning_curve(history, curve_path, name)
-    return {"history": history, "best_epoch": best_epoch, "best_val_macro_f1": best_f1, "checkpoint": str(checkpoint_path.relative_to(ROOT)), "curve": str(curve_path.relative_to(ROOT))}
+    return {"training_seconds": elapsed, "history": history, "best_epoch": best_epoch, "best_val_macro_f1": best_f1, "checkpoint": str(checkpoint_path.relative_to(ROOT)), "curve": str(curve_path.relative_to(ROOT))}
 
 
 def plot_learning_curve(history: dict, path: Path, name: str) -> None:
@@ -334,13 +353,18 @@ def main() -> None:
         "models": previous.get("models", {}) if same_split else {},
     }
 
+    run = {"models": [], "total_training_seconds": 0.0}
+    results["last_run"] = run
     for name in choices:
         training = train_one(name, train_loader, val_loader, classes, device, args.epochs, args.patience)
         metrics = evaluate_once(name, ROOT / training["checkpoint"], test_loader, classes, device)
         results["models"][name] = {**training, "test": metrics}
+        run["models"].append(name)
+        run["total_training_seconds"] += training["training_seconds"]
         results_path.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Итог {name}: test accuracy={metrics['accuracy']:.3f}; macro-F1={metrics['macro_f1']:.3f}.", flush=True)
 
+    print(f"Общее время обучения за этот запуск: {duration(run['total_training_seconds'])}")
     print(f"Результаты записаны: {(REPORTS / 'results.json').relative_to(ROOT)}")
 
 
