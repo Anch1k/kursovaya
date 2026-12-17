@@ -6,3 +6,5 @@ pandas>=2.0
 scikit-learn>=1.3
 matplotlib>=3.7
 tqdm>=4.66
+qrcode>=8.0
+pillow-heif>=0.18

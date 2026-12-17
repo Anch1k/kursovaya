@@ -15,6 +15,12 @@ image = BytesIO()
 Image.new("RGB", (224, 224), "grey").save(image, "PNG")
 with urlopen(BASE + "/api/classify", data=image.getvalue(), timeout=30) as response:
     result = json.load(response)
+assert result["predictions"]
+for prediction in result["predictions"]:
+    assert prediction["model"] in ("CNN", "ResNet-18")
+    assert prediction["ms"] >= 0
+    assert prediction["label"] == prediction["scores"][0]["label"]
+    assert abs(sum(item["score"] for item in prediction["scores"]) - 1) < 1e-5
 scores = result["scores"]
 assert scores and abs(sum(item["score"] for item in scores) - 1) < 1e-5
 assert result["label"] == scores[0]["label"]

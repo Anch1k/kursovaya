@@ -8,86 +8,74 @@
   <script defer src="/app.js"></script>
 </head>
 <body>
+<svg class="waves" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true"></svg>
 <header>
-  <strong><span>₽</span> Номинал</strong>
-  <details>
-    <summary>Как сделать фото?</summary>
-    <p>Положите одну монету или купюру на однотонный фон. Снимайте прямо сверху без вспышки. Проверьте, что цифры в фокусе и края целиком видны.</p>
-  </details>
+  <strong><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 3H8Q3 3 3 8V12M24 3H28Q33 3 33 8V12M3 24V28Q3 33 8 33H12M33 24V28Q33 33 28 33H24M14 26V10H20A5 5 0 0 1 20 20H11M11 23H21"/></svg>Номинал</strong>
+  <button id="phone" hidden>Открыть на телефоне</button>
+  <button id="help"><span>?</span> Как снять фото</button>
 </header>
+<dialog>
+  <form method="dialog">
+    <h2>Как снять фото</h2>
+    <p>Положите одну монету или купюру на однотонный фон. Снимайте прямо сверху без вспышки.</p>
+    <p>Проверьте, что цифры в фокусе и края целиком видны.</p>
+    <button>Понятно</button>
+  </form>
+</dialog>
+<dialog id="connect">
+  <form method="dialog">
+    <h2>Открыть на телефоне</h2>
+    <p>Подключите ноутбук к точке доступа телефона или оба устройства к одной сети Wi-Fi. Наведите камеру на код.</p>
+    <div id="codes"></div>
+    <p>Доступ до перезапуска сервера. Не показывайте код посторонним.</p>
+    <button>Закрыть</button>
+  </form>
+</dialog>
 <main>
-  <section class="banner">
-    <h1>Определите номинал<br><em>по фотографии</em></h1>
-    <p>Загрузите снимок одной монеты или купюры.</p>
-    <svg viewBox="0 0 450 260" aria-hidden="true">
-      <defs>
-        <linearGradient id="gold" x2=".8" y2="1">
-          <stop stop-color="#fff5c3"/><stop offset=".38" stop-color="#eab45b"/><stop offset=".7" stop-color="#ffe89b"/><stop offset="1" stop-color="#bf7e30"/>
-        </linearGradient>
-        <pattern id="lines" width="12" height="24" patternUnits="userSpaceOnUse">
-          <path d="M0 0q12 6 0 12t0 12M12 0q12 6 0 12t0 12" fill="none" stroke="#286857" opacity=".55"/>
-        </pattern>
-        <g id="flower" fill="none" stroke="currentColor">
-          <ellipse rx="65" ry="28" id="petal"/>
-          <use href="#petal" transform="rotate(15)"/><use href="#petal" transform="rotate(30)"/>
-          <use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(60)"/>
-          <use href="#petal" transform="rotate(75)"/>
-        </g>
-        <g id="seal"><use href="#flower"/><use href="#flower" transform="rotate(90)"/></g>
-        <g id="bill">
-          <rect width="302" height="151" rx="8" fill="#aed4b0" stroke="#184c41" stroke-width="2"/>
-          <rect x="9" y="9" width="284" height="133" rx="3" fill="url(#lines)" stroke="#337363" stroke-width="2"/>
-          <use href="#seal" transform="translate(222 76)" color="#27715d"/>
-          <circle cx="222" cy="76" r="32" fill="#21594b"/>
-          <text x="222" y="92" text-anchor="middle" fill="#d8e6ba" font-size="46">₽</text>
-          <path d="M25 25H128M25 32H95M25 125H128" stroke="#346c57" stroke-width="3"/>
-        </g>
-      </defs>
-      <g transform="translate(257 149)" color="#407669"><use href="#seal" transform="scale(3.5)"/></g>
-      <use href="#bill" transform="translate(62 68) rotate(9 150 75)" opacity=".75"/>
-      <use href="#bill" transform="translate(85 56) rotate(-13 150 75)"/>
-      <g transform="translate(125 158) rotate(-14)">
-        <circle cy="8" r="81" fill="#996024"/>
-        <circle r="81" fill="url(#gold)" stroke="#fff0ab" stroke-width="2"/>
-        <circle r="74" fill="none" stroke="#a56d29" stroke-dasharray="2 4" stroke-width="5"/>
-        <use href="#seal" color="#bd822c"/>
-        <circle r="40" fill="url(#gold)" stroke="#a56d29"/>
-        <text y="23" text-anchor="middle" font-weight="bold" font-size="65" fill="#995d21">₽</text>
-      </g>
-    </svg>
+  <h1>Определите номинал</h1>
+  <p class="intro">Загрузите фото одной монеты или купюры</p>
+  <section class="glass" aria-label="Распознавание">
+    <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,.heic,.heif" hidden>
+    <div id="dropzone">
+      <div id="drop-prompt">
+        <svg class="coin" viewBox="0 0 196 168" aria-hidden="true">
+          <defs>
+            <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+            <clipPath id="disc"><circle r="68"/></clipPath>
+            <path id="ruble" d="M-14 32V-31H7C34-31 34 3 7 3H-24M-24 15H9" stroke-width="9" stroke-linejoin="round" fill="none"/>
+          </defs>
+          <g transform="translate(103 84) rotate(23) scale(.86 1)">
+            <g id="edge"></g>
+            <circle r="73" fill="#534285" stroke="#dacbff" stroke-width="1.6"/>
+            <circle r="70" fill="#2c2051" stroke="#9e79ff" stroke-width="3"/>
+            <g clip-path="url(#disc)" filter="url(#soft)">
+              <path d="M-89 16Q-15-62 89-31V-86H-89" fill="#8562dc"/>
+              <path d="M-84 16Q-60-45 44-81L-85-80" fill="#f3edff"/>
+              <path d="M-74 41Q0 90 76-28V80H-70" fill="#9b74ff"/>
+              <path d="M-50 67Q37 69 70-35" stroke="#e8deff" stroke-width="10" fill="none"/>
+            </g>
+            <circle r="62" fill="none" stroke="#e3cfff" stroke-opacity=".7"/>
+            <circle r="58" fill="none" stroke="#d6baff" stroke-width="3" stroke-dasharray="1 5"/>
+            <use href="#ruble" transform="translate(-3 3)" stroke="#8761df"/>
+            <use href="#ruble" stroke="#f4eeff"/>
+            <path d="M-73 0A73 73 0 0 1 0-73M73 0A73 73 0 0 1 0 73" stroke="white" fill="none" stroke-width="2"/>
+          </g>
+        </svg>
+        <b><span class="desktop">Перетащите фото сюда</span><span class="mobile">Нажмите, чтобы выбрать фото</span></b>
+        <small>JPG, PNG, WebP, BMP, HEIC · до 16 МБ</small>
+      </div>
+      <img id="preview" alt="Выбранное фото" hidden>
+    </div>
+    <div id="result-content" aria-live="polite"></div>
+    <div class="actions">
+      <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+      <button id="shoot" hidden>Сделать фото</button>
+      <button id="choose-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8L12 3 17 8M4 14V18Q4 21 7 21H17Q20 21 20 18V14"/></svg><span>Выбрать фото</span></button>
+      <button id="clear-button" hidden>Сбросить</button>
+    </div>
+    <p id="upload-status" role="status"></p>
   </section>
-  <div class="panels">
-    <section class="card">
-      <h2><span>01</span>Фотография</h2>
-      <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
-      <div id="dropzone">
-        <div id="drop-prompt">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-            <rect x="5" y="9" width="34" height="32" rx="6"/><path d="m6 33 10-10 9 9 6-6 8 8"/><circle cx="28" cy="18" r="3"/>
-          </svg>
-          <b>Перетащите фото сюда</b>
-          <small>JPG, PNG, WebP или BMP до 16 МБ</small>
-        </div>
-        <img id="preview" alt="Выбранная фотография" hidden>
-      </div>
-      <div class="actions">
-        <button id="choose-button">Выбрать фото</button>
-        <button id="clear-button" hidden>Очистить</button>
-      </div>
-      <p id="upload-status" role="status"></p>
-    </section>
-    <section class="card">
-      <h2><span>02</span>Результат</h2>
-      <div id="result-content" aria-live="polite">
-        <div class="empty-result">
-          <span class="empty-emblem" aria-hidden="true">₽</span>
-          <b>Здесь появится номинал</b>
-          <p>После загрузки вы увидите прогноз<br>и оценки для каждого варианта.</p>
-        </div>
-      </div>
-    </section>
-  </div>
+  <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0V10M12 14v3"/></svg>Фото обрабатывается на ноутбуке</p>
 </main>
-<footer>Фото обрабатывается на вашем компьютере.<span>Модель ResNet-18</span></footer>
 </body>
 </html>
