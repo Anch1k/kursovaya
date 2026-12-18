@@ -36,7 +36,7 @@ def prepare():
         folder = BASE / "raw" / label
         hashes, samples, training_series = [], [], []
         for path in sorted(folder.iterdir() if folder.exists() else [],
-                           key=lambda p: (p.name.startswith("deeplens_"), p.name)):
+                           key=lambda p: (p.name.startswith(("deeplens_", "extra_train_")), p.name)):
             if path.suffix.lower() not in EXTENSIONS:
                 continue
             record, image = prepare_one(path, label)
@@ -48,7 +48,7 @@ def prepare():
                 print("Пропуск похожего снимка", path.name)
                 continue
             hashes.append(key)
-            target = training_series if path.name.startswith("deeplens_") else samples
+            target = training_series if path.name.startswith(("deeplens_", "extra_train_")) else samples
             target.append((record, image))
         if len(samples) < 7:
             raise SystemExit(f"Недостаточно разных фото в {folder}. Распакуйте архив данных.")

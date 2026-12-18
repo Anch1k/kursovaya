@@ -74,6 +74,8 @@ data7/raw/note_2000/deeplens_2000_back_6.jpeg https://raw.githubusercontent.com/
 data7/raw/note_2000/deeplens_2000_back_89.jpeg https://raw.githubusercontent.com/cobalt12345/DeeplensMoneyCounter/86f9d7fbfaedc0eee36b1c536b9823a2eff98361/dataset/2000_back/2000_back_89.jpeg 601aa596bf1bd37eca36635a4a7324ef1991ec3adbfc7ecc5a38925528a87122
 data7/raw/note_2000/deeplens_2000_back_38.jpeg https://raw.githubusercontent.com/cobalt12345/DeeplensMoneyCounter/86f9d7fbfaedc0eee36b1c536b9823a2eff98361/dataset/2000_back/2000_back_38.jpeg 1284336a58e2332bde589bda180fce2ff1b20b9576a0cb75aaaed0cb662dd8ae
 data7/raw/note_2000/deeplens_2000_back_45.jpeg https://raw.githubusercontent.com/cobalt12345/DeeplensMoneyCounter/86f9d7fbfaedc0eee36b1c536b9823a2eff98361/dataset/2000_back/2000_back_45.jpeg d5f96bf56a994ec18f672ebf45a7de3af4e5418803b3fe08ec7960feeb45744c
+data7/raw/note_5000/extra_train_RUB_5000_2010_back.jpg https://raw.githubusercontent.com/KellerWang2003/OF-banknote-research/e1efbf29f021a9e5f13dc387f836c3690e93ded5/public/notes/RUB_5000_2010_back.jpg c1a9852efa6df1be51bd65b0eba36bf5becf9f3a4b49ad00247bdffe819af2dd
+data7/raw/note_5000/extra_train_RUB_5000_2010_front.jpg https://raw.githubusercontent.com/KellerWang2003/OF-banknote-research/e1efbf29f021a9e5f13dc387f836c3690e93ded5/public/notes/RUB_5000_2010_front.jpg f40d6517d806a05e479c596f74e63bb5467382cc86257350f4fb38ea333230cb
 '@
 foreach ($line in ($files -split '\r?\n')) {
     $relative, $url, $hash = $line -split ' '
