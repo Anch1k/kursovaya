@@ -59,7 +59,7 @@ def seed_everything(seed: int = SEED) -> None:
     torch.set_num_threads(min(8, __import__("os").cpu_count() or 1))
 
 
-def make_loaders(batch_size: int) -> tuple[DataLoader, DataLoader, DataLoader, list[str]]:
+def make_loaders(batch_size: int, extend=False) -> tuple[DataLoader, DataLoader, DataLoader, list[str]]:
     train_transform = transforms.Compose([
         transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
         transforms.RandomHorizontalFlip(p=0.5),
@@ -82,8 +82,13 @@ def make_loaders(batch_size: int) -> tuple[DataLoader, DataLoader, DataLoader, l
     if train_data.classes != val_data.classes or train_data.classes != test_data.classes:
         raise ValueError("Папки классов в train, val и test не совпадают. Запустите prepare_data.py --split заново.")
     kwargs = {"batch_size": batch_size, "num_workers": 0, "pin_memory": torch.cuda.is_available()}
+    sampler = None
+    if extend:
+        counts = np.bincount(train_data.targets)
+        weights = [1 / counts[i] for i in train_data.targets]
+        sampler = torch.utils.data.WeightedRandomSampler(weights, len(weights), replacement=True)
     return (
-        DataLoader(train_data, shuffle=True, **kwargs),
+        DataLoader(train_data, shuffle=sampler is None, sampler=sampler, **kwargs),
         DataLoader(val_data, shuffle=False, **kwargs),
         DataLoader(test_data, shuffle=False, **kwargs),
         train_data.classes,
@@ -125,10 +130,42 @@ def duration(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{seconds_left:02d}"
 
 
-def train_one(name: str, train_loader: DataLoader, val_loader: DataLoader, classes: list[str], device: torch.device, epochs: int, patience: int) -> dict:
-    model = create_model(name, len(classes), pretrained=(name == "resnet18")).to(device)
+def five_weights(name):
+    return ROOT / "models" / ("local_cnn_best.pth" if name == "cnn" else "resnet18_best.pth")
+
+
+def expand_model(name, classes):
+    from prepare7 import OLD, NEW
+    saved = torch.load(five_weights(name), map_location="cpu", weights_only=True)
+    labels = saved["classes"]
+    if set(labels) != OLD or len(labels) != 5 or set(classes) != OLD | NEW or saved["model"] != name:
+        raise ValueError(f"Проверьте классы и модель в {five_weights(name)}")
+    model = create_model(name, len(classes), pretrained=False)
+    state = saved["state_dict"].copy()
+    head = "classifier.2" if name == "cnn" else "fc"
+    # ImageFolder sorts class names, so old rows can change positions.
+    for field in ("weight", "bias"):
+        key = head + "." + field
+        expanded = model.state_dict()[key].clone()
+        for i, label in enumerate(labels):
+            expanded[classes.index(label)].copy_(state[key][i])
+        state[key] = expanded
+    model.load_state_dict(state)
+    return model
+
+
+def train_one(name: str, train_loader: DataLoader, val_loader: DataLoader, classes: list[str], device: torch.device, epochs: int, patience: int, extend=False) -> dict:
+    model = expand_model(name, classes) if extend else create_model(name, len(classes), pretrained=(name == "resnet18"))
+    model.to(device)
     trainable = [parameter for parameter in model.parameters() if parameter.requires_grad]
     optimizer = torch.optim.AdamW(trainable, lr=0.001 if name == "cnn" else 0.00015, weight_decay=0.0005)
+    if extend:
+        head = model.classifier if name == "cnn" else model.fc
+        backbone = [p for p in trainable if all(p is not h for h in head.parameters())]
+        optimizer = torch.optim.AdamW([
+            {"params": backbone, "lr": 0.0003 if name == "cnn" else 0.00003},
+            {"params": head.parameters(), "lr": 0.002},
+        ], weight_decay=0.0005)
     loss_function = nn.CrossEntropyLoss()
     history = {"train_loss": [], "val_loss": [], "train_accuracy": [], "val_accuracy": [], "val_macro_f1": []}
     best_f1 = -1.0
@@ -317,7 +354,17 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=24)
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--refresh-errors", choices=["cnn", "resnet18"], help="перестроить галерею примеров ошибок без изменения модели и метрик")
+    global MODELS, REPORTS, SPLIT
+    parser.add_argument("--extend", action="store_true", help="Дообучить модели с 5 до 7 классов")
     args = parser.parse_args()
+    if args.extend:
+        from prepare7 import BASE, prepare
+        MODELS, REPORTS, SPLIT = ROOT / "models" / "seven", BASE / "reports", BASE / "split"
+        if not args.refresh_errors:
+            for name in (["cnn", "resnet18"] if args.model == "all" else [args.model]):
+                if not five_weights(name).is_file():
+                    raise SystemExit(f"Нет файла обученной модели: {five_weights(name)}")
+            prepare()
     if not (SPLIT / "train").exists():
         raise SystemExit("Сначала выполните: python prepare_data.py --split")
     MODELS.mkdir(parents=True, exist_ok=True)
@@ -326,7 +373,7 @@ def main() -> None:
     seed_everything()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Устройство: {device}. Изображение: {IMAGE_SIZE} x {IMAGE_SIZE}.", flush=True)
-    train_loader, val_loader, test_loader, classes = make_loaders(args.batch_size)
+    train_loader, val_loader, test_loader, classes = make_loaders(args.batch_size, args.extend)
     if args.refresh_errors:
         refresh_error_gallery(args.refresh_errors, test_loader, classes, device)
         return
@@ -356,7 +403,7 @@ def main() -> None:
     run = {"models": [], "total_training_seconds": 0.0}
     results["last_run"] = run
     for name in choices:
-        training = train_one(name, train_loader, val_loader, classes, device, args.epochs, args.patience)
+        training = train_one(name, train_loader, val_loader, classes, device, args.epochs, args.patience, args.extend)
         metrics = evaluate_once(name, ROOT / training["checkpoint"], test_loader, classes, device)
         results["models"][name] = {**training, "test": metrics}
         run["models"].append(name)

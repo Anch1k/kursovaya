@@ -29,6 +29,9 @@ SITE = ROOT / "site"
 CHECKPOINT = ROOT / "models" / "resnet18_best.pth"
 DEMO = ROOT / "models" / "demo_resnet18.pth"
 CNN = ROOT / "models" / "local_cnn_best.pth"
+SEVEN = ROOT / "models" / "seven"
+if all((SEVEN / f.name).is_file() for f in (CNN, CHECKPOINT)):
+    CNN, CHECKPOINT = SEVEN / CNN.name, SEVEN / CHECKPOINT.name
 TOKEN = secrets.token_urlsafe(18)
 INFERENCE = Lock()
 register_heif_opener()
@@ -39,7 +42,7 @@ MIN_CONFIDENCE = 0.70
 LABELS = {
     "coin_1": "Монета 1 ₽", "coin_2": "Монета 2 ₽", "coin_5": "Монета 5 ₽", "coin_10": "Монета 10 ₽",
     "note_50": "Банкнота 50 ₽", "note_100": "Банкнота 100 ₽", "note_200": "Банкнота 200 ₽",
-    "note_500": "Банкнота 500 ₽", "note_1000": "Банкнота 1000 ₽", "note_5000": "Банкнота 5000 ₽",
+    "note_500": "Банкнота 500 ₽", "note_1000": "Банкнота 1000 ₽", "note_2000": "Банкнота 2000 ₽", "note_5000": "Банкнота 5000 ₽",
 }
 MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
@@ -178,7 +181,13 @@ class SiteHandler(BaseHTTPRequestHandler):
             return
         path, content_type = item
         try:
-            self.send_bytes(200, path.read_bytes(), content_type)
+            body = path.read_bytes()
+            if self.path == "/":
+                labels = set.intersection(*(set(classes) for _, classes, _ in NETWORKS.values()))
+                amounts = sorted({int(k.split("_")[-1]) for k in labels if k in LABELS})
+                chips = "".join(f"<span>{n} ₽</span>" for n in amounts)
+                body = body.replace(b"<!--DENOMINATIONS-->", chips.encode())
+            self.send_bytes(200, body, content_type)
         except OSError:
             self.send_error(404)
 

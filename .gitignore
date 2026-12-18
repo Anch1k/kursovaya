@@ -24,3 +24,4 @@ venv/
 # The course report contains the author's full name and group
 /Отчет по курсовой.docx
 *.pdf
+/data7/

@@ -96,3 +96,8 @@ details[open] summary:after {content:'−'}
   .meter {margin:6px 0}
   .ready #preview {max-height:84px}
 }
+
+.denominations {display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-width:620px;margin:-14px auto 26px}
+.denominations span {font-size:14px;font-weight:500;white-space:nowrap;color:#d9c7ff;border:1px solid #bc9aff38;background:#bc9aff0c;padding:5px 12px;border-radius:20px}
+.ready .denominations {display:none}
+@media (max-width:540px) {.denominations {max-width:320px;gap:6px;margin-bottom:20px}.denominations span {padding:4px 10px;font-size:13px}}
