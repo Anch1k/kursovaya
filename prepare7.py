@@ -34,8 +34,9 @@ def prepare():
                 rows.append((label, subset, str(path.relative_to(ROOT)), path.name))
     for label in sorted(NEW):
         folder = BASE / "raw" / label
-        hashes, samples = [], []
-        for path in sorted(folder.iterdir() if folder.exists() else []):
+        hashes, samples, training_series = [], [], []
+        for path in sorted(folder.iterdir() if folder.exists() else [],
+                           key=lambda p: (p.name.startswith("deeplens_"), p.name)):
             if path.suffix.lower() not in EXTENSIONS:
                 continue
             record, image = prepare_one(path, label)
@@ -47,19 +48,20 @@ def prepare():
                 print("Пропуск похожего снимка", path.name)
                 continue
             hashes.append(key)
-            samples.append((record, image))
+            target = training_series if path.name.startswith("deeplens_") else samples
+            target.append((record, image))
         if len(samples) < 7:
             raise SystemExit(f"Недостаточно разных фото в {folder}. Распакуйте архив данных.")
         random.Random(SEED).shuffle(samples)
         size = round(len(samples) * 0.15)
-        for i, (record, image) in enumerate(samples):
+        for i, (record, image) in enumerate(samples + training_series):
             subset = "test" if i < size else "val" if i < 2 * size else "train"
             dest = output / subset / label
             dest.mkdir(parents=True, exist_ok=True)
             filename = record["md5"] + ".jpg"
             image.save(dest / filename, quality=94)
             rows.append((label, subset, record["source"], filename))
-        print(label, "train", len(samples)-2*size, "val", size, "test", size)
+        print(label, "train", len(samples)+len(training_series)-2*size, "val", size, "test", size)
     reports = BASE / "reports"
     reports.mkdir(exist_ok=True)
     with (reports / "split_manifest.csv").open("w", encoding="utf-8-sig", newline="") as f:
